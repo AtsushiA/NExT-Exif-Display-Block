@@ -1,10 +1,17 @@
 {
 	"name": "next-exif-display-block",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "ページ内の画像を指定して、その画像のExif情報を表示するブロックを追加します。",
 	"author": "NExT-Season",
 	"license": "GPL-2.0-or-later",
 	"main": "build/index.js",
+	"files": [
+		"build",
+		"includes",
+		"next-exif-display-block.php",
+		"uninstall.php",
+		"readme.txt"
+	],
 	"scripts": {
 		"build": "wp-scripts build --webpack-copy-php",
 		"start": "wp-scripts start --webpack-copy-php",
