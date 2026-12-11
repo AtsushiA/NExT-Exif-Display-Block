@@ -9,7 +9,7 @@
 | Requires at least | 6.5 |
 | Tested up to | 7.1 |
 | Requires PHP | 7.4 |
-| Stable tag | 0.1.0 |
+| Stable tag | 0.1.1 |
 | License | GPLv2 or later |
 
 ## Description
@@ -193,11 +193,16 @@ NExT-Exif-Display-Block/
 ### 実装方針
 
 - **動的ブロック**: 表示は `render.php` でサーバー側に描画します。Exif の値は画像の差し替えや再生成に追従します。
-- **Exif の取得**: WordPress がアップロード時に保存した `image_meta` を基本にします。レンズ名などの不足分はオリジナル画像から `exif_read_data` で補い、結果は postmeta にキャッシュします。画像の編集・再生成時にはキャッシュを破棄します。
+- **Exif の取得**: WordPress がアップロード時に保存した `image_meta` を基本にします。レンズ名などの不足分はオリジナル画像から `exif_read_data` で補い、結果は postmeta にキャッシュします。キャッシュはアップロード・再生成時に作成し、画像の編集時には破棄します。
 - **画像の自動判定**: フロントの描画では隣のブロックを参照できないため、エディタで直前の画像を判定し、その ID をブロックの属性に保存します。
 - **プレビュー**: コアの `ServerSideRender` は使いません。他のプラグインが追加した属性まで送ってしまいエラーになるため、このブロック自身の属性だけを block-renderer エンドポイントに送る独自のプレビューを使います。
 
 ## Changelog
+
+### 0.1.1
+
+- 画像のアップロード・サムネイル再生成時に Exif のキャッシュを作成するようにし、閲覧時のファイル読み取りと DB 書き込みを抑制
+- 配布用 zip（`npm run plugin-zip`）に含めるファイルを明示
 
 ### 0.1.0
 

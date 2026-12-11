@@ -314,4 +314,35 @@ class RenderTest extends WP_UnitTestCase {
 
 		$this->assertSame( '', get_post_meta( $this->exif_id, Exif_Reader::META_KEY, true ) );
 	}
+
+	/**
+	 * アップロード時に Exif が先読みされ、表示時にファイルを読まずに済む.
+	 *
+	 * @return void
+	 */
+	public function test_cache_is_primed_on_upload(): void {
+		$cached = get_post_meta( $this->exif_id, Exif_Reader::META_KEY, true );
+
+		$this->assertIsArray( $cached );
+		$this->assertSame( Exif_Reader::CACHE_VERSION, $cached['version'] );
+		$this->assertSame( 'RF50mm F1.8 STM', $cached['data']['lens'] );
+		$this->assertSame( 'Canon EOS R5', $cached['data']['model'] );
+		$this->assertStringNotContainsStringIgnoringCase( 'gps', wp_json_encode( $cached ) );
+	}
+
+	/**
+	 * サムネイル再生成（メタデータの再生成→保存）でもキャッシュが作り直される.
+	 *
+	 * @return void
+	 */
+	public function test_cache_is_rebuilt_on_regenerate(): void {
+		Exif_Reader::delete_cache( $this->exif_id );
+
+		$metadata = wp_generate_attachment_metadata( $this->exif_id, get_attached_file( $this->exif_id ) );
+		wp_update_attachment_metadata( $this->exif_id, $metadata );
+
+		$cached = get_post_meta( $this->exif_id, Exif_Reader::META_KEY, true );
+		$this->assertIsArray( $cached );
+		$this->assertSame( 'RF50mm F1.8 STM', $cached['data']['lens'] );
+	}
 }

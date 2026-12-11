@@ -48,6 +48,15 @@ class Exif_Reader {
 	const MAX_STRING_LENGTH = 200;
 
 	/**
+	 * アップロード時に先読みした、ファイル由来の Exif（添付ファイル ID => データ）.
+	 *
+	 * フィルター wp_generate_attachment_metadata で読み、直後の wp_update_attachment_metadata でキャッシュに書き込む.
+	 *
+	 * @var array<int, array>
+	 */
+	private static $pending_file_data = array();
+
+	/**
 	 * 添付画像の正規化済み Exif データを返す.
 	 *
 	 * @param int $attachment_id 添付ファイル ID.
@@ -65,6 +74,59 @@ class Exif_Reader {
 		}
 
 		$data = self::read( $attachment_id );
+		self::store( $attachment_id, $data );
+		return $data;
+	}
+
+	/**
+	 * アップロード・サムネイル再生成時に、ファイルの Exif を先読みしておく.
+	 *
+	 * 先読みしないと、最初にページを表示した訪問者のリクエストでファイルの読み取りと postmeta の書き込みが走る.
+	 * この時点のメタデータはまだ保存前のため、書き込みは on_metadata_update() で行う.
+	 *
+	 * @param int $attachment_id 添付ファイル ID.
+	 * @return void
+	 */
+	public static function prepare( $attachment_id ) {
+		$attachment_id = absint( $attachment_id );
+		if ( ! $attachment_id || ! wp_attachment_is_image( $attachment_id ) ) {
+			return;
+		}
+		self::$pending_file_data[ $attachment_id ] = self::from_file( $attachment_id );
+	}
+
+	/**
+	 * 添付ファイルのメタデータ保存時にキャッシュを更新する.
+	 *
+	 * 先読み済み（prepare() 済み）なら保存されるメタデータでキャッシュを作り直し、それ以外は破棄する
+	 * （画像編集など。次回表示時に作り直す）.
+	 *
+	 * @param int   $attachment_id 添付ファイル ID.
+	 * @param mixed $metadata      保存される添付ファイルのメタデータ.
+	 * @return void
+	 */
+	public static function on_metadata_update( $attachment_id, $metadata ) {
+		$attachment_id = absint( $attachment_id );
+		if ( ! $attachment_id ) {
+			return;
+		}
+		if ( ! isset( self::$pending_file_data[ $attachment_id ] ) ) {
+			self::delete_cache( $attachment_id );
+			return;
+		}
+		$file_data = self::$pending_file_data[ $attachment_id ];
+		unset( self::$pending_file_data[ $attachment_id ] );
+		self::store( $attachment_id, self::merge( self::from_image_meta( $metadata ), $file_data ) );
+	}
+
+	/**
+	 * 正規化済みデータをキャッシュに保存する.
+	 *
+	 * @param int   $attachment_id 添付ファイル ID.
+	 * @param array $data          正規化済みデータ.
+	 * @return void
+	 */
+	private static function store( $attachment_id, array $data ) {
 		update_post_meta(
 			$attachment_id,
 			self::META_KEY,
@@ -73,7 +135,6 @@ class Exif_Reader {
 				'data'    => $data,
 			)
 		);
-		return $data;
 	}
 
 	/**
@@ -127,26 +188,36 @@ class Exif_Reader {
 	 * @return array
 	 */
 	public static function read( $attachment_id ) {
-		$data = self::from_image_meta( $attachment_id );
+		return self::merge(
+			self::from_image_meta( wp_get_attachment_metadata( $attachment_id ) ),
+			self::from_file( $attachment_id )
+		);
+	}
 
-		foreach ( self::from_file( $attachment_id ) as $key => $value ) {
+	/**
+	 * image_meta 由来のデータに、ファイル由来の空でない値を上書きする.
+	 *
+	 * @param array $data      image_meta 由来のデータ.
+	 * @param array $file_data ファイル由来のデータ.
+	 * @return array
+	 */
+	private static function merge( array $data, array $file_data ) {
+		foreach ( $file_data as $key => $value ) {
 			if ( null !== $value && '' !== $value ) {
 				$data[ $key ] = $value;
 			}
 		}
-
 		return $data;
 	}
 
 	/**
 	 * WordPress が保存済みの image_meta から取得する.
 	 *
-	 * @param int $attachment_id 添付ファイル ID.
+	 * @param mixed $metadata 添付ファイルのメタデータ.
 	 * @return array
 	 */
-	private static function from_image_meta( $attachment_id ) {
-		$metadata = wp_get_attachment_metadata( $attachment_id );
-		$meta     = is_array( $metadata ) && isset( $metadata['image_meta'] ) && is_array( $metadata['image_meta'] )
+	private static function from_image_meta( $metadata ) {
+		$meta = is_array( $metadata ) && isset( $metadata['image_meta'] ) && is_array( $metadata['image_meta'] )
 			? $metadata['image_meta']
 			: array();
 
