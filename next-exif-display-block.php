@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       NExT Exif Display Block
  * Description:       ページ内の画像を指定して、その画像の Exif 情報（カメラ・レンズ・F値・シャッター速度など）を表示するブロックを追加します。
- * Version:           0.1.1
+ * Version:           0.1.2
  * Requires at least: 6.5
  * Requires PHP:      7.4
  * Author:            NExT-Season
@@ -36,9 +36,9 @@ add_action( 'init', 'next_exif_display_block_init' );
  *
  * 閲覧者の最初の表示でファイル読み取りとキャッシュ書き込みが走らないようにするため.
  *
- * @param array $metadata      添付ファイルのメタデータ.
- * @param int   $attachment_id 添付ファイル ID.
- * @return array
+ * @param array<string, mixed> $metadata      添付ファイルのメタデータ.
+ * @param int                  $attachment_id 添付ファイル ID.
+ * @return array<string, mixed>
  */
 function next_exif_display_block_prepare_cache( $metadata, $attachment_id ) {
 	\NextExifDisplayBlock\Exif_Reader::prepare( (int) $attachment_id );
@@ -51,9 +51,9 @@ add_filter( 'wp_generate_attachment_metadata', 'next_exif_display_block_prepare_
  *
  * 先読み済みならキャッシュを作り直し、それ以外（画像編集など）は破棄する.
  *
- * @param array $data          添付ファイルのメタデータ.
- * @param int   $attachment_id 添付ファイル ID.
- * @return array
+ * @param array<string, mixed> $data          添付ファイルのメタデータ.
+ * @param int                  $attachment_id 添付ファイル ID.
+ * @return array<string, mixed>
  */
 function next_exif_display_block_flush_cache( $data, $attachment_id ) {
 	\NextExifDisplayBlock\Exif_Reader::on_metadata_update( (int) $attachment_id, $data );

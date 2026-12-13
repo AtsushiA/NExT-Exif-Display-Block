@@ -17,3 +17,6 @@ playwright-report/
 blob-report/
 tests/e2e/.auth/
 artifacts/
+
+# PHPStan のローカル上書き設定
+phpstan.neon

@@ -68,6 +68,8 @@ jobs:
             --exclude='composer.lock' \
             --exclude='phpcs.xml.dist' \
             --exclude='phpunit.xml.dist' \
+            --exclude='phpstan.neon.dist' \
+            --exclude='phpstan.neon' \
             --exclude='playwright.config.ts' \
             --exclude='.gitignore' \
             --exclude='.editorconfig' \

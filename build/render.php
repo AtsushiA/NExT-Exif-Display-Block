@@ -6,9 +6,9 @@
  *
  * @package NextExifDisplayBlock
  *
- * @var array    $attributes ブロック属性.
- * @var string   $content    ブロックの内容（未使用）.
- * @var WP_Block $block      ブロックインスタンス.
+ * @var array<string, mixed> $attributes ブロック属性.
+ * @var string               $content    ブロックの内容（未使用）.
+ * @var WP_Block             $block      ブロックインスタンス.
  */
 
 use NextExifDisplayBlock\Exif_Formatter;
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // 直接アクセスされた場合は終了する.
 }
 
-$attachment_id = isset( $attributes['attachmentId'] ) ? absint( $attributes['attachmentId'] ) : 0;
+$attachment_id = isset( $attributes['attachmentId'] ) && is_numeric( $attributes['attachmentId'] ) ? absint( $attributes['attachmentId'] ) : 0;
 if ( ! Exif_Reader::is_viewable( $attachment_id ) ) {
 	return;
 }
@@ -27,10 +27,12 @@ if ( null === $data ) {
 	return;
 }
 
-$items = Exif_Formatter::build_items(
+$date_format = get_option( 'date_format' );
+$time_format = get_option( 'time_format' );
+$items       = Exif_Formatter::build_items(
 	$data,
 	isset( $attributes['fields'] ) ? $attributes['fields'] : array(),
-	array( 'date_format' => get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) )
+	array( 'date_format' => ( is_string( $date_format ) ? $date_format : 'Y-m-d' ) . ' ' . ( is_string( $time_format ) ? $time_format : 'H:i' ) )
 );
 if ( empty( $items ) ) {
 	return;
@@ -40,8 +42,8 @@ $layout      = isset( $attributes['layout'] ) && in_array( $attributes['layout']
 $show_labels = ! isset( $attributes['showLabels'] ) || (bool) $attributes['showLabels'];
 // 区切り文字は前後の空白も意味を持つ。wp_strip_all_tags() は trim するため、前後の空白を退避して付け直す.
 $separator = ' / ';
-if ( isset( $attributes['separator'] ) ) {
-	$raw_separator = str_replace( array( "\r", "\n", "\t" ), ' ', (string) $attributes['separator'] );
+if ( isset( $attributes['separator'] ) && is_string( $attributes['separator'] ) ) {
+	$raw_separator = str_replace( array( "\r", "\n", "\t" ), ' ', $attributes['separator'] );
 	$separator     = wp_strip_all_tags( $raw_separator );
 	if ( '' !== $separator && preg_match( '/^( *).*?( *)$/s', $raw_separator, $spaces ) ) {
 		$separator = $spaces[1] . $separator . $spaces[2];

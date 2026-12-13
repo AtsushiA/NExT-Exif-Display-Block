@@ -11,7 +11,7 @@
 | Requires at least | 6.5 |
 | Tested up to | 7.1 |
 | Requires PHP | 7.4 |
-| Stable tag | 0.1.1 |
+| Stable tag | 0.1.2 |
 | License | GPLv2 or later |
 
 ## Description
@@ -124,6 +124,7 @@ npx wp-env stop
 
 ```bash
 composer run phpcs    # PHP（WordPress Coding Standards）
+composer run phpstan  # PHP 静的解析（PHPStan レベル max）
 composer run phpcbf   # PHP の自動修正
 npm run lint:js
 npm run lint:css
@@ -157,7 +158,7 @@ npm run test:e2e
 
 ### CI / リリース
 
-- **CI**（`.github/workflows/ci.yml`）: `main` への push と pull request で、phpcs・PHPUnit（WordPress 最新 + 1 世代前 × PHP 8.3 / 8.4）・Plugin Check・E2E を実行します。
+- **CI**（`.github/workflows/ci.yml`）: `main` への push と pull request で、phpcs・PHPStan・PHPUnit（WordPress 最新 + 1 世代前 × PHP 8.3 / 8.4）・Plugin Check・E2E を実行します。
 - **リリース**（`.github/workflows/release.yml`）: `0.1.0` 形式のタグを push すると、プラグインヘッダーのバージョンと一致するか確認したうえで、配布用 zip を作成して GitHub Release に添付します。
 
 ```bash
@@ -200,6 +201,12 @@ NExT-Exif-Display-Block/
 - **プレビュー**: コアの `ServerSideRender` は使いません。他のプラグインが追加した属性まで送ってしまいエラーになるため、このブロック自身の属性だけを block-renderer エンドポイントに送る独自のプレビューを使います。
 
 ## Changelog
+
+### 0.1.2
+
+- PHPStan（レベル max）による静的解析を導入し、型の指摘をすべて修正
+- Exif キャッシュの読み込み時に値の型を検証するようにした
+- ブロック属性（attachmentId・separator）が想定外の型のときは既定値を使うようにした
 
 ### 0.1.1
 
