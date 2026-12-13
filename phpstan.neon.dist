@@ -1,0 +1,8 @@
+parameters:
+	level: max
+	phpVersion: 70400
+	paths:
+		- next-exif-display-block.php
+		- uninstall.php
+		- includes/
+		- src/render.php

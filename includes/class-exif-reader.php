@@ -16,6 +16,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * WordPress がアップロード時に保存する image_meta を基本とし、レンズ名など image_meta に
  * 含まれない項目はオリジナル画像から exif_read_data で補完する。GPS は一切扱わない。
+ *
+ * @phpstan-type ExifData array{make: string, model: string, lens: string, focal_length: float|null, focal_length_35: float|null, aperture: float|null, shutter_speed: float|null, iso: int|null, exposure_bias: float|null, exposure_program: int|null, flash: int|null, white_balance: int|null, created_timestamp: int|null}
+ * @phpstan-type ExifFileData array{make?: string, model?: string, lens?: string, focal_length_35?: float|null, exposure_bias?: float|null, exposure_program?: int|null, flash?: int|null, white_balance?: int|null, created_timestamp?: int|null}
  */
 class Exif_Reader {
 
@@ -52,7 +55,7 @@ class Exif_Reader {
 	 *
 	 * フィルター wp_generate_attachment_metadata で読み、直後の wp_update_attachment_metadata でキャッシュに書き込む.
 	 *
-	 * @var array<int, array>
+	 * @var array<int, ExifFileData>
 	 */
 	private static $pending_file_data = array();
 
@@ -61,6 +64,8 @@ class Exif_Reader {
 	 *
 	 * @param int $attachment_id 添付ファイル ID.
 	 * @return array|null 画像の添付ファイルでない場合は null.
+	 *
+	 * @phpstan-return ExifData|null
 	 */
 	public static function get( $attachment_id ) {
 		$attachment_id = absint( $attachment_id );
@@ -68,9 +73,9 @@ class Exif_Reader {
 			return null;
 		}
 
-		$cached = get_post_meta( $attachment_id, self::META_KEY, true );
-		if ( is_array( $cached ) && isset( $cached['version'], $cached['data'] ) && self::CACHE_VERSION === $cached['version'] && is_array( $cached['data'] ) ) {
-			return $cached['data'];
+		$cached = self::from_cache( get_post_meta( $attachment_id, self::META_KEY, true ) );
+		if ( null !== $cached ) {
+			return $cached;
 		}
 
 		$data = self::read( $attachment_id );
@@ -125,6 +130,8 @@ class Exif_Reader {
 	 * @param int   $attachment_id 添付ファイル ID.
 	 * @param array $data          正規化済みデータ.
 	 * @return void
+	 *
+	 * @phpstan-param ExifData $data
 	 */
 	private static function store( $attachment_id, array $data ) {
 		update_post_meta(
@@ -170,6 +177,49 @@ class Exif_Reader {
 	}
 
 	/**
+	 * postmeta のキャッシュを検証し、正規化済みデータとして返す.
+	 *
+	 * 形式やバージョンが合わない場合は null を返す（呼び出し側で作り直す）。値の型もここで揃える.
+	 *
+	 * @param mixed $cached get_post_meta() の値.
+	 * @return array|null
+	 *
+	 * @phpstan-return ExifData|null
+	 */
+	private static function from_cache( $cached ) {
+		if ( ! is_array( $cached ) || ! isset( $cached['version'], $cached['data'] ) || self::CACHE_VERSION !== $cached['version'] || ! is_array( $cached['data'] ) ) {
+			return null;
+		}
+		$raw = $cached['data'];
+
+		$string = static function ( string $key ) use ( $raw ): string {
+			return isset( $raw[ $key ] ) && is_string( $raw[ $key ] ) ? $raw[ $key ] : '';
+		};
+		$float  = static function ( string $key ) use ( $raw ): ?float {
+			return isset( $raw[ $key ] ) && is_numeric( $raw[ $key ] ) ? (float) $raw[ $key ] : null;
+		};
+		$int    = static function ( string $key ) use ( $raw ): ?int {
+			return isset( $raw[ $key ] ) && is_numeric( $raw[ $key ] ) ? (int) $raw[ $key ] : null;
+		};
+
+		return array(
+			'make'              => $string( 'make' ),
+			'model'             => $string( 'model' ),
+			'lens'              => $string( 'lens' ),
+			'focal_length'      => $float( 'focal_length' ),
+			'focal_length_35'   => $float( 'focal_length_35' ),
+			'aperture'          => $float( 'aperture' ),
+			'shutter_speed'     => $float( 'shutter_speed' ),
+			'iso'               => $int( 'iso' ),
+			'exposure_bias'     => $float( 'exposure_bias' ),
+			'exposure_program'  => $int( 'exposure_program' ),
+			'flash'             => $int( 'flash' ),
+			'white_balance'     => $int( 'white_balance' ),
+			'created_timestamp' => $int( 'created_timestamp' ),
+		);
+	}
+
+	/**
 	 * キャッシュを破棄する.
 	 *
 	 * @param int $attachment_id 添付ファイル ID.
@@ -186,6 +236,8 @@ class Exif_Reader {
 	 *
 	 * @param int $attachment_id 添付ファイル ID.
 	 * @return array
+	 *
+	 * @phpstan-return ExifData
 	 */
 	public static function read( $attachment_id ) {
 		return self::merge(
@@ -200,6 +252,10 @@ class Exif_Reader {
 	 * @param array $data      image_meta 由来のデータ.
 	 * @param array $file_data ファイル由来のデータ.
 	 * @return array
+	 *
+	 * @phpstan-param ExifData $data
+	 * @phpstan-param ExifFileData $file_data
+	 * @phpstan-return ExifData
 	 */
 	private static function merge( array $data, array $file_data ) {
 		foreach ( $file_data as $key => $value ) {
@@ -215,15 +271,20 @@ class Exif_Reader {
 	 *
 	 * @param mixed $metadata 添付ファイルのメタデータ.
 	 * @return array
+	 *
+	 * @phpstan-return ExifData
 	 */
 	private static function from_image_meta( $metadata ) {
 		$meta = is_array( $metadata ) && isset( $metadata['image_meta'] ) && is_array( $metadata['image_meta'] )
 			? $metadata['image_meta']
 			: array();
 
-		$number = static function ( $key ) use ( $meta ) {
+		$number = static function ( string $key ) use ( $meta ): ?float {
 			return isset( $meta[ $key ] ) && is_numeric( $meta[ $key ] ) && (float) $meta[ $key ] > 0 ? (float) $meta[ $key ] : null;
 		};
+
+		$iso       = $number( 'iso' );
+		$timestamp = $number( 'created_timestamp' );
 
 		return array(
 			'make'              => '',
@@ -233,12 +294,12 @@ class Exif_Reader {
 			'focal_length_35'   => null,
 			'aperture'          => $number( 'aperture' ),
 			'shutter_speed'     => $number( 'shutter_speed' ),
-			'iso'               => null !== $number( 'iso' ) ? (int) $meta['iso'] : null,
+			'iso'               => null !== $iso ? (int) $iso : null,
 			'exposure_bias'     => null,
 			'exposure_program'  => null,
 			'flash'             => null,
 			'white_balance'     => null,
-			'created_timestamp' => null !== $number( 'created_timestamp' ) ? (int) $meta['created_timestamp'] : null,
+			'created_timestamp' => null !== $timestamp ? (int) $timestamp : null,
 		);
 	}
 
@@ -247,6 +308,8 @@ class Exif_Reader {
 	 *
 	 * @param int $attachment_id 添付ファイル ID.
 	 * @return array
+	 *
+	 * @phpstan-return ExifFileData
 	 */
 	private static function from_file( $attachment_id ) {
 		if ( ! function_exists( 'exif_read_data' ) ) {
@@ -262,8 +325,8 @@ class Exif_Reader {
 			return array();
 		}
 
-		// 壊れた Exif を含むファイルでは警告が出るため抑止する.
-		$exif = @exif_read_data( $path, null, true ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		// 壊れた Exif を含むファイルでは警告が出るため抑止する。必須セクションは指定しない（'' は null と同じ扱い）.
+		$exif = @exif_read_data( $path, '', true ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 		if ( ! is_array( $exif ) ) {
 			return array();
 		}
@@ -283,7 +346,7 @@ class Exif_Reader {
 			}
 		}
 
-		$int = static function ( $key ) use ( $tags ) {
+		$int = static function ( string $key ) use ( $tags ): ?int {
 			return isset( $tags[ $key ] ) && is_numeric( $tags[ $key ] ) ? (int) $tags[ $key ] : null;
 		};
 

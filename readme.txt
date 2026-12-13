@@ -5,7 +5,7 @@ Tags:               block, exif, photo, camera, image
 Requires at least:  6.5
 Tested up to:       7.1
 Requires PHP:       7.4
-Stable tag:         0.1.1
+Stable tag:         0.1.2
 License:            GPLv2 or later
 License URI:        https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -41,6 +41,11 @@ License URI:        https://www.gnu.org/licenses/gpl-2.0.html
 3. 投稿またはページの編集画面で、画像ブロックの直後に「Exif情報」ブロックを追加
 
 == Changelog ==
+
+= 0.1.2 =
+* PHPStan（レベル max）による静的解析を導入し、型の指摘をすべて修正
+* Exif キャッシュの読み込み時に値の型を検証するようにした
+* ブロック属性（attachmentId・separator）が想定外の型のときは既定値を使うようにした
 
 = 0.1.1 =
 * 画像のアップロード・サムネイル再生成時に Exif のキャッシュを作成するようにし、閲覧時のファイル読み取りと DB 書き込みを抑制

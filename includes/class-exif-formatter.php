@@ -98,9 +98,9 @@ class Exif_Formatter {
 	/**
 	 * 表示する項目の一覧を組み立てる。値が空の項目は含めない.
 	 *
-	 * @param array $data   Exif_Reader が返す正規化済みデータ.
-	 * @param mixed $fields ブロック属性の fields.
-	 * @param array $args   date_format: 撮影日時の書式.
+	 * @param array<string, mixed> $data   Exif_Reader が返す正規化済みデータ.
+	 * @param mixed                $fields ブロック属性の fields.
+	 * @param array<string, mixed> $args   date_format: 撮影日時の書式.
 	 * @return array<int, array{key: string, label: string, value: string}>
 	 */
 	public static function build_items( array $data, $fields, array $args = array() ) {
@@ -125,21 +125,25 @@ class Exif_Formatter {
 	/**
 	 * 1 項目を整形する.
 	 *
-	 * @param string $key  項目キー.
-	 * @param array  $data 正規化済みデータ.
-	 * @param array  $args 追加引数.
+	 * @param string               $key  項目キー.
+	 * @param array<string, mixed> $data 正規化済みデータ.
+	 * @param array<string, mixed> $args 追加引数.
 	 * @return string
 	 */
 	public static function format_field( $key, array $data, array $args = array() ) {
-		$get = static function ( $name ) use ( $data ) {
+		$get    = static function ( string $name ) use ( $data ) {
 			return isset( $data[ $name ] ) ? $data[ $name ] : null;
+		};
+		$string = static function ( string $name ) use ( $get ): string {
+			$value = $get( $name );
+			return is_scalar( $value ) ? (string) $value : '';
 		};
 
 		switch ( $key ) {
 			case 'camera':
-				return self::camera( (string) $get( 'make' ), (string) $get( 'model' ) );
+				return self::camera( $string( 'make' ), $string( 'model' ) );
 			case 'lens':
-				return trim( (string) $get( 'lens' ) );
+				return trim( $string( 'lens' ) );
 			case 'focalLength':
 				return self::focal_length( $get( 'focal_length' ) );
 			case 'focalLength35':
@@ -161,7 +165,7 @@ class Exif_Formatter {
 			case 'whiteBalance':
 				return self::white_balance( $get( 'white_balance' ) );
 			case 'dateTime':
-				$format = isset( $args['date_format'] ) ? (string) $args['date_format'] : 'Y-m-d H:i';
+				$format = isset( $args['date_format'] ) && is_string( $args['date_format'] ) ? $args['date_format'] : 'Y-m-d H:i';
 				return self::date_time( $get( 'created_timestamp' ), $format );
 		}
 		return '';
@@ -183,8 +187,9 @@ class Exif_Formatter {
 		if ( '' === $model ) {
 			return $make;
 		}
-		$first_word = strtok( $make, ' ' );
-		if ( false !== $first_word && 0 === stripos( $model, $first_word ) ) {
+		// $make は trim 済みで空でないため、strtok() は必ず空でない先頭語を返す.
+		$first_word = (string) strtok( $make, ' ' );
+		if ( 0 === stripos( $model, $first_word ) ) {
 			return $model;
 		}
 		return $make . ' ' . $model;
