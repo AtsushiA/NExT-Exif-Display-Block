@@ -11,7 +11,7 @@
 | Requires at least | 6.5 |
 | Tested up to | 7.1 |
 | Requires PHP | 7.4 |
-| Stable tag | 0.1.2 |
+| Stable tag | 0.1.3 |
 | License | GPLv2 or later |
 
 ## Description
@@ -201,6 +201,10 @@ NExT-Exif-Display-Block/
 - **プレビュー**: コアの `ServerSideRender` は使いません。他のプラグインが追加した属性まで送ってしまいエラーになるため、このブロック自身の属性だけを block-renderer エンドポイントに送る独自のプレビューを使います。
 
 ## Changelog
+
+### 0.1.3
+
+- CI: WordPress 最新版を API で取得してテストするよう変更
 
 ### 0.1.2
 

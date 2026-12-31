@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       NExT Exif Display Block
  * Description:       ページ内の画像を指定して、その画像の Exif 情報（カメラ・レンズ・F値・シャッター速度など）を表示するブロックを追加します。
- * Version:           0.1.2
+ * Version:           0.1.3
  * Requires at least: 6.5
  * Requires PHP:      7.4
  * Author:            NExT-Season

@@ -5,7 +5,7 @@ Tags:               block, exif, photo, camera, image
 Requires at least:  6.5
 Tested up to:       7.1
 Requires PHP:       7.4
-Stable tag:         0.1.2
+Stable tag:         0.1.3
 License:            GPLv2 or later
 License URI:        https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -41,6 +41,9 @@ License URI:        https://www.gnu.org/licenses/gpl-2.0.html
 3. 投稿またはページの編集画面で、画像ブロックの直後に「Exif情報」ブロックを追加
 
 == Changelog ==
+
+= 0.1.3 =
+* CI: WordPress 最新版を API で取得してテストするよう変更
 
 = 0.1.2 =
 * PHPStan（レベル max）による静的解析を導入し、型の指摘をすべて修正
